@@ -21,6 +21,7 @@ import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiWhiteSpace;
+import com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -111,6 +112,35 @@ public final class FocusForm implements Disposable {
         });
     }
 
+    /**
+     * Moves the caret to the first non-blank character of the first/last visible line,
+     * like Vim's gg/G. Without focus, that is the start/end of the document.
+     */
+    public static void moveToBoundary(@NotNull Editor editor, boolean end) {
+        Document doc = editor.getDocument();
+        FocusForm focus = editor.getUserData(KEY);
+        int start = 0;
+        int stop = doc.getTextLength();
+        if (focus != null) {
+            if (focus.before != null && focus.before.isValid()) {
+                start = focus.before.getEndOffset();
+            }
+            if (focus.after != null && focus.after.isValid()) {
+                stop = focus.after.getStartOffset();
+            }
+        }
+        int line = doc.getLineNumber(end ? stop : start);
+        int offset = doc.getLineStartOffset(line);
+        int lineEnd = doc.getLineEndOffset(line);
+        CharSequence text = doc.getImmutableCharSequence();
+        while (offset < lineEnd && Character.isWhitespace(text.charAt(offset))) {
+            offset++;
+        }
+        editor.getCaretModel().moveToOffset(offset);
+        editor.getScrollingModel().scrollToCaret(ScrollType.MAKE_VISIBLE);
+    }
+
+
     private void refresh() {
         PsiFile file = PsiDocumentManager.getInstance(project).getPsiFile(editor.getDocument());
         if (file == null) {
@@ -138,6 +168,13 @@ public final class FocusForm implements Disposable {
         if (matches(visible)) {
             return;
         }
+        PsiDocumentManager docManager = PsiDocumentManager.getInstance(project);
+        PsiFile psiFile = docManager.getPsiFile(editor.getDocument());
+        boolean hasErrors = PsiTreeUtil.hasErrorElements(psiFile);
+        if (hasErrors) {
+            return;
+        }
+
         FoldingModelEx folding = (FoldingModelEx) editor.getFoldingModel();
         int length = editor.getDocument().getTextLength();
         folding.runBatchFoldingOperation(() -> {
@@ -152,7 +189,9 @@ public final class FocusForm implements Disposable {
         scrolling.enableAnimation();
     }
 
-    /** Whole lines of the form, plus comment lines directly above it. */
+    /**
+     * Whole lines of the form, plus comment lines directly above it.
+     */
     private @NotNull TextRange visibleRange(@NotNull PsiElement form) {
         int start = form.getTextRange().getStartOffset();
         PsiElement prev = form.getPrevSibling();

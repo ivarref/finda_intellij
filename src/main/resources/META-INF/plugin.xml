@@ -99,7 +99,17 @@
                 text="Focus Form: Previous"
                 description="Move to the previous top-level form">
         </action>
-<!--        <action id="com.github.ivarref.ideafinda.WindowChooseAction"-->
+        <action id="com.github.ivarref.ideafinda.FocusFormStartAction"
+                class="com.github.ivarref.ideafinda.FocusFormStartAction"
+                text="Focus Form: Go to Start"
+                description="Go to the first line of the focused form (or the document when not focused)">
+        </action>
+        <action id="com.github.ivarref.ideafinda.FocusFormEndAction"
+                class="com.github.ivarref.ideafinda.FocusFormEndAction"
+                text="Focus Form: Go to End"
+                description="Go to the last line of the focused form (or the document when not focused)">
+        </action>
+        <!--        <action id="com.github.ivarref.ideafinda.WindowChooseAction"-->
 <!--                class="com.github.ivarref.ideafinda.WindowChooseAction" text="Choose Window Action">-->
 <!--            <keyboard-shortcut keymap="$default" first-keystroke="COMMA" second-keystroke="W"/>-->
 <!--        </action>-->
@@ -110,6 +120,11 @@
 <!--            <keyboard-shortcut keymap="$default" first-keystroke="COMMA" second-keystroke="H"/>-->
 <!--        </action>-->
     </actions>
+    <applicationListeners>
+        <listener
+                class="com.github.ivarref.ideafinda.RecentActionsListener"
+                topic="com.intellij.openapi.actionSystem.ex.AnActionListener"/>
+    </applicationListeners>
 <!--    <projectListeners>-->
 <!--        <listener-->
 <!--                class="com.github.ivarref.ideafinda.MyFileEditorManagerListener"-->
