@@ -119,6 +119,9 @@
 <!--            <add-to-group group-id="ToolsMenu" anchor="last"/>-->
 <!--            <keyboard-shortcut keymap="$default" first-keystroke="COMMA" second-keystroke="H"/>-->
 <!--        </action>-->
+        <action id="com.github.ivarref.ideafinda.StretchEditorMode"
+                class="com.github.ivarref.ideafinda.StretchEditorMode"
+                text="Stretch editor using vim keys"/>
     </actions>
     <applicationListeners>
         <listener

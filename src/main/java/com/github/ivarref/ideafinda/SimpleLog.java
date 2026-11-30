@@ -5,23 +5,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class SimpleLog {
-    private static final Path LOG_FILE = Paths.get(System.getProperty("user.home"), "finda_intellij.log");
+    private static final Path LOG_FILE = Paths.get(System.getProperty("user.home"), "pluggy.log");
 
-    {
-        {
-            log("janei");
-        }
-    }
+    private static final AtomicBoolean firstWrite = new AtomicBoolean(true);
 
     public static void log(String msg) {
-//        if (!Files.exists(LOG_FILE)) {
-//            Files.writeString(LOG_FILE, msg + "\n", StandardOpenOption.CREATE_NEW);
-//            return;
-//        }
         try {
-            Files.writeString(LOG_FILE, msg + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            synchronized (LOG_FILE) {
+                if (firstWrite.get()) {
+                    Files.writeString(LOG_FILE, "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    firstWrite.set(false);
+                }
+                Files.writeString(LOG_FILE, msg + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            }
         } catch (IOException ignored) {
         }
     }

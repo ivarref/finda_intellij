@@ -3,7 +3,6 @@ package com.github.ivarref.ideafinda;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
-import com.intellij.openapi.actionSystem.ex.ActionUtil;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import org.jetbrains.annotations.NotNull;
@@ -20,8 +19,7 @@ public class NextWhateverAction extends AnAction {
     public static NextAction currentAction = NextAction.ERROR;
 
     public static void executeActionId(@NotNull String actionId, @NotNull AnActionEvent event) {
-        AnAction action = event.getActionManager().getAction(actionId);
-        ActionUtil.performActionDumbAwareWithCallbacks(action, event);
+        Utils.executeActionId(actionId, event);
     }
 
     @Override

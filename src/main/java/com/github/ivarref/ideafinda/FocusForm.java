@@ -245,7 +245,10 @@ public final class FocusForm implements Disposable {
 
     private static @Nullable PsiElement topLevelFormAt(@NotNull PsiFile file, int offset) {
         PsiElement element = file.findElementAt(offset);
+//        SimpleLog.log("");
         while (element != null && !(element instanceof PsiFile) && element.getParent() != file) {
+//            SimpleLog.log("Visit psiElement: " + element);
+//            SimpleLog.log("Visit psiElement class: " + element.getClass());
             element = element.getParent();
         }
         return isForm(element) ? element : null;
