@@ -47,20 +47,10 @@ public class StretchEditorMode extends AnAction {
             } else if (ke.getID() == KeyEvent.KEY_TYPED) {
                 switch (ke.getKeyChar()) {
                     case 'h' -> {
-                        try {
-                            stretch(project, e, true);
-                        } catch (NullPointerException ignored) {
-                            Disposer.dispose(session);
-                            status(project, "");
-                        }
+                        stretch(project, e, true);
                     }
                     case 'l' -> {
-                        try {
-                            stretch(project, e, false);
-                        } catch (NullPointerException ignored) {
-                            Disposer.dispose(session);
-                            status(project, "");
-                        }
+                        stretch(project, e, false);
                     }
                     default -> {
                     }
