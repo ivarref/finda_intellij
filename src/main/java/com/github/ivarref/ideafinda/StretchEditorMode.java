@@ -5,10 +5,17 @@ import com.intellij.openapi.Disposable;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.wm.StatusBar;
+import com.intellij.openapi.wm.ToolWindow;
+import com.intellij.openapi.wm.ToolWindowAnchor;
+import com.intellij.openapi.wm.ToolWindowManager;
+import com.intellij.openapi.wm.ToolWindowType;
 import com.intellij.openapi.wm.WindowManager;
+import com.intellij.openapi.wm.ex.ToolWindowEx;
+import com.intellij.util.ui.JBUI;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.event.KeyEvent;
@@ -41,7 +48,7 @@ public class StretchEditorMode extends AnAction {
                 switch (ke.getKeyChar()) {
                     case 'h' -> {
                         try {
-                            Utils.executeActionId("StretchSplitToLeft", e);
+                            stretch(project, e, true);
                         } catch (NullPointerException ignored) {
                             Disposer.dispose(session);
                             status(project, "");
@@ -49,7 +56,7 @@ public class StretchEditorMode extends AnAction {
                     }
                     case 'l' -> {
                         try {
-                            Utils.executeActionId("StretchSplitToRight", e);
+                            stretch(project, e, false);
                         } catch (NullPointerException ignored) {
                             Disposer.dispose(session);
                             status(project, "");
@@ -68,6 +75,35 @@ public class StretchEditorMode extends AnAction {
 //    public final @NotNull ActionUpdateThread getActionUpdateThread() {
 //        return ActionUpdateThread.EDT;
 //    }
+
+    /**
+     * Moves the editor divider left or right. If the editor is split, stretches the split;
+     * otherwise moves the divider of visible tool windows docked to the left/right.
+     */
+    private static void stretch(Project project, AnActionEvent e, boolean left) {
+        if (project == null) return;
+
+        if (FileEditorManagerEx.getInstanceEx(project).getWindows().length > 1) {
+            Utils.executeActionId(left ? "StretchSplitToLeft" : "StretchSplitToRight", e);
+            return;
+        }
+
+        int step = JBUI.scale(20);
+        ToolWindowManager twm = ToolWindowManager.getInstance(project);
+        for (String id : twm.getToolWindowIds()) {
+            ToolWindow tw = twm.getToolWindow(id);
+            if (!(tw instanceof ToolWindowEx twe) || !tw.isVisible()) continue;
+            ToolWindowType type = tw.getType();
+            if (type == ToolWindowType.FLOATING || type == ToolWindowType.WINDOWED) continue;
+
+            ToolWindowAnchor anchor = tw.getAnchor();
+            if (anchor == ToolWindowAnchor.LEFT) {
+                twe.stretchWidth(left ? -step : step);   // divider moves left -> left tool window shrinks
+            } else if (anchor == ToolWindowAnchor.RIGHT) {
+                twe.stretchWidth(left ? step : -step);   // divider moves left -> right tool window grows
+            }
+        }
+    }
 
     private static void status(Project project, String msg) {
         if (project == null) return;
