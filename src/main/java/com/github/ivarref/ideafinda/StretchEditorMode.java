@@ -40,10 +40,20 @@ public class StretchEditorMode extends AnAction {
             } else if (ke.getID() == KeyEvent.KEY_TYPED) {
                 switch (ke.getKeyChar()) {
                     case 'h' -> {
-                        Utils.executeActionId("StretchSplitToLeft", e);
+                        try {
+                            Utils.executeActionId("StretchSplitToLeft", e);
+                        } catch (NullPointerException ignored) {
+                            Disposer.dispose(session);
+                            status(project, "");
+                        }
                     }
                     case 'l' -> {
-                        Utils.executeActionId("StretchSplitToRight", e);
+                        try {
+                            Utils.executeActionId("StretchSplitToRight", e);
+                        } catch (NullPointerException ignored) {
+                            Disposer.dispose(session);
+                            status(project, "");
+                        }
                     }
                     default -> {
                     }
