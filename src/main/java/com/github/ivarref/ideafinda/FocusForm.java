@@ -16,14 +16,19 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.Key;
 import com.intellij.openapi.util.TextRange;
+import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiComment;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
+import com.intellij.psi.PsiMember;
 import com.intellij.psi.PsiWhiteSpace;
 import com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Narrows an editor to the top-level form at the caret (like Emacs narrow-to-defun)
@@ -244,33 +249,60 @@ public final class FocusForm implements Disposable {
     }
 
     private static @Nullable PsiElement topLevelFormAt(@NotNull PsiFile file, int offset) {
-        PsiElement element = file.findElementAt(offset);
-//        SimpleLog.log("");
-        while (element != null && !(element instanceof PsiFile) && element.getParent() != file) {
-//            SimpleLog.log("Visit psiElement: " + element);
-//            SimpleLog.log("Visit psiElement class: " + element.getClass());
-            element = element.getParent();
+        for (PsiElement form : forms(file)) {
+            TextRange range = form.getTextRange();
+            if (range.getStartOffset() <= offset && offset < range.getEndOffset()) {
+                return form;
+            }
         }
-        return isForm(element) ? element : null;
+        return null;
     }
 
     private static @Nullable PsiElement adjacentForm(@NotNull PsiFile file, int offset, boolean forward) {
         PsiElement current = topLevelFormAt(file, offset);
         int from = current != null ? current.getTextRange().getStartOffset() : offset;
         PsiElement result = null;
-        for (PsiElement child = file.getFirstChild(); child != null; child = child.getNextSibling()) {
-            if (!isForm(child)) {
-                continue;
-            }
-            int start = child.getTextRange().getStartOffset();
+        for (PsiElement form : forms(file)) {
+            int start = form.getTextRange().getStartOffset();
             if (forward && start > from) {
-                return child;
+                return form;
             }
             if (!forward && start < from) {
-                result = child;
+                result = form;
             }
         }
         return result;
+    }
+
+    /**
+     * The focusable forms of the file, in document order. These are the file's top-level
+     * elements, except that classes (Java) are replaced by their members, so that a single
+     * method or field gets focus rather than the whole class.
+     */
+    private static @NotNull List<PsiElement> forms(@NotNull PsiFile file) {
+        List<PsiElement> result = new ArrayList<>();
+        for (PsiElement child = file.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (isForm(child)) {
+                addForm(child, result);
+            }
+        }
+        return result;
+    }
+
+    private static void addForm(@NotNull PsiElement element, @NotNull List<PsiElement> result) {
+        if (element instanceof PsiClass psiClass) {
+            List<PsiElement> members = new ArrayList<>();
+            for (PsiElement child = psiClass.getFirstChild(); child != null; child = child.getNextSibling()) {
+                if (child instanceof PsiMember && isForm(child)) {
+                    addForm(child, members);
+                }
+            }
+            if (!members.isEmpty()) {
+                result.addAll(members);
+                return;
+            }
+        }
+        result.add(element);
     }
 
     private static boolean isForm(@Nullable PsiElement element) {
